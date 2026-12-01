@@ -87,7 +87,7 @@ function describeError(failure: AuthFailure): string {
   // Better Auth's "User already exists. Use another email." has no code of its own here.
   if (/already exists/i.test(message)) return ALREADY_SIGNED;
 
-  // BotID's refusal (app/api/auth/[...path]), a rate limit, no connection.
+  // The bot check's refusal (app/api/auth/[...path]), a rate limit, no connection.
   return describeRequestFailure(failure) ?? "The guestbook couldn't be signed just now. Try again in a moment.";
 }
 
@@ -137,7 +137,7 @@ export function GuestbookForm({ mode, redirectTo, initialError = null, notice = 
     }
     if (failure) {
       setError(describeError(failure));
-      // Only a refused email or password marks the fields: not a rate limit, nor BotID (403).
+      // Only a refused email or password marks the fields: not a rate limit, nor the bot check (403).
       setFieldsInvalid(isFieldRefusal(failure));
       setPending(null);
       // Try again from the password, typed afresh.

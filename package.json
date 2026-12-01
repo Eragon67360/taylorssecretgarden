@@ -38,7 +38,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/functions": "^3.9.9",
     "ai": "^7.0.122",
-    "botid": "^1.5.11",
+    "altcha-lib": "2.5.0",
     "cn": "^0.4.0",
     "drizzle-orm": "^0.45.3",
     "motion": "^13.4.4",

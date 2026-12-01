@@ -15,11 +15,11 @@ Coolify builds the `Dockerfile` at the repository root, on the server, from `mai
 
 `lib/deploy-env.ts` reads `APP_ENV` where Vercel's `VERCEL_ENV` is missing, and `APP_ENV` wins when both are set. Everything that asked "is this Vercel production?" asks "is this production?" instead: indexing, the seed and moderator guards, the analytics script.
 
-Runtime variables, as in `.env.example`: `APP_ENV`, `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `REQUIRE_EMAIL_VERIFICATION`, `RESEND_API_KEY`, `CRON_SECRET`, `OWNER_ALERTS_GITHUB_TOKEN`, `AI_GATEWAY_API_KEY`, `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID`. Values live in Coolify, never in the repository.
+Runtime variables, as in `.env.example`: `APP_ENV`, `DATABASE_URL`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET`, `REQUIRE_EMAIL_VERIFICATION`, `RESEND_API_KEY`, `CRON_SECRET`, `OWNER_ALERTS_GITHUB_TOKEN`, `AI_GATEWAY_API_KEY`, `ALTCHA_HMAC_KEY`, `UMAMI_SCRIPT_URL`, `UMAMI_WEBSITE_ID`. Values live in Coolify, never in the repository.
 
 - **AI moderation**: off Vercel there is no OIDC token, so `AI_GATEWAY_API_KEY` is required, or every Post waits for the hourly re-check. `SWIFTTER_MODERATION=fake` is ignored when `APP_ENV` is set.
 - **Analytics**: Vercel Web Analytics on Vercel, Umami on the self-hosted production. Both get the same events (`lib/analytics.ts`) and the same private query parameters removed.
-- **Bot protection**: Vercel BotID cannot verify anything off Vercel. On a self-hosted deployment `lib/bot-protection.ts` refuses every guarded request (sign-up, sign-in, Swiftter writes), so the site cannot take Swiftter traffic until a check that works there replaces it.
+- **Bot protection**: ALTCHA proof-of-work ([ADR-0010](adr/0010-altcha-replaces-botid.md)), the same on Vercel and on the server. `ALTCHA_HMAC_KEY` is required on every deployment: without it `lib/bot-protection.ts` refuses every guarded request (sign-up, sign-in, Swiftter writes). Generate it with `openssl rand -hex 32` and set it as a secret; changing it only invalidates challenges handed out in the last 10 minutes.
 
 ## Hourly job
 

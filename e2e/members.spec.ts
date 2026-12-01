@@ -7,7 +7,7 @@ import { SEED_NOTES, SEED_USERS, seedId } from "../scripts/seed-data";
 
 import { PHONE, expectNoAxeViolations, expectNoHorizontalOverflow } from "./checks";
 import { expect, test } from "./fixtures";
-import { BOTID_HUMAN, MEMBER_DIR, MEMBER_STATE, newTestMember, writeGuard } from "./member";
+import { BOT_CHECK_STAND_IN, MEMBER_DIR, MEMBER_STATE, newTestMember, writeGuard } from "./member";
 
 // Members on Swiftter (issue #120): a Member's page (/swiftter/m/[id]), the
 // names on notes leading there, "Your notes" on the guestbook page and the
@@ -173,7 +173,7 @@ test.describe("Member pages, signed in", () => {
     // Opening Swiftter is looking: from now on.
     await page.goto("/swiftter");
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-    const response = await page.request.post(FEED, { headers: BOTID_HUMAN, data: { content: `<p>Which bridge made you cry first? ${Date.now()}</p>` } });
+    const response = await page.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: { content: `<p>Which bridge made you cry first? ${Date.now()}</p>` } });
 
     expect(response.status()).toBe(201);
     const { note } = (await response.json()) as { note: { id: string; author: { id: string } } };
@@ -186,7 +186,7 @@ test.describe("Member pages, signed in", () => {
     const other = await browser.newContext({ storageState: MEMBER_STATE });
 
     expect(
-      (await other.request.post(FEED, { headers: BOTID_HUMAN, data: { content: "<p>The Clean bridge, every time.</p>", parentId: note.id } })).status(),
+      (await other.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: { content: "<p>The Clean bridge, every time.</p>", parentId: note.id } })).status(),
     ).toBe(201);
     await other.close();
 
@@ -214,7 +214,7 @@ test.describe("Member pages, signed in", () => {
 
   test("the Member's page shows their public notes, not the refused one", async ({ page }) => {
     test.skip(!written.memberId, "Needs the note the badge test wrote");
-    const refused = await page.request.post(FEED, { headers: BOTID_HUMAN, data: { content: `<p>fake-insult ${Date.now()}</p>` } });
+    const refused = await page.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: { content: `<p>fake-insult ${Date.now()}</p>` } });
 
     expect(refused.status()).toBe(422);
 
@@ -223,9 +223,9 @@ test.describe("Member pages, signed in", () => {
     const { items } = (await others.json()) as { items: { kind: string; post: { id: string; author?: { id: string } } }[] };
     const target = items.find((item) => item.kind === "post" && item.post.author && item.post.author.id !== written.memberId)!;
 
-    expect((await page.request.post(FEED, { headers: BOTID_HUMAN, data: { content: "<p>Seconding this one.</p>", parentId: target.post.id } })).status()).toBe(
-      201,
-    );
+    expect(
+      (await page.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: { content: "<p>Seconding this one.</p>", parentId: target.post.id } })).status(),
+    ).toBe(201);
 
     // From their name on their note (the feed's first page may have moved on: other tests write too).
     await page.goto(`/swiftter/p/${written.note}`);

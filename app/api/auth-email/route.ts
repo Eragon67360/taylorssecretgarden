@@ -10,8 +10,8 @@ import { notifyOwner } from "@/service/owner-alerts";
 
   On purpose not under /api/auth: that path is the proxy to Neon Auth
   (app/api/auth/[...path]), which forwards only the browser's endpoints, and
-  BotID guards some of them. This caller is Neon Auth's server, which has no
-  BotID token and must not be proxied anywhere: its signature is the check.
+  The bot check guards some of them. This caller is Neon Auth's server, which has no
+  bot check answer and must not be proxied anywhere: its signature is the check.
 */
 export async function POST(request: Request) {
   // An alert goes to GitHub after the answer: Neon Auth waits for this route (5 s per attempt), the Member with it.

@@ -6,7 +6,7 @@ import path from "node:path";
 
 import { PHONE, expectNoAxeViolations, expectNoHorizontalOverflow } from "./checks";
 import { expect, test } from "./fixtures";
-import { BOTID_HUMAN, MEMBER_DIR, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
+import { BOT_CHECK_STAND_IN, MEMBER_DIR, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
 
 // The moderators' page (/guestbook/moderation, #166) and its routes. The
 // moderator is a fresh Member granted the role by `npm run moderator`, on the
@@ -30,7 +30,7 @@ test.describe("moderation, for anyone but a moderator", () => {
 
     expect(list.status()).toBe(401);
     expect(list.headers()["cache-control"]).toBe("private, no-store");
-    expect((await page.request.post(`${LIST}/${SOME_NOTE}`, { headers: BOTID_HUMAN, data: { action: "keep" } })).status()).toBe(401);
+    expect((await page.request.post(`${LIST}/${SOME_NOTE}`, { headers: BOT_CHECK_STAND_IN, data: { action: "keep" } })).status()).toBe(401);
     await visitor.close();
   });
 
@@ -45,7 +45,7 @@ test.describe("moderation, for anyone but a moderator", () => {
     expect(list.status()).toBe(403);
     expect(list.headers()["cache-control"]).toBe("private, no-store");
     for (const action of ["tear-up", "keep", "publish"]) {
-      expect((await page.request.post(`${LIST}/${SOME_NOTE}`, { headers: BOTID_HUMAN, data: { action } })).status()).toBe(403);
+      expect((await page.request.post(`${LIST}/${SOME_NOTE}`, { headers: BOT_CHECK_STAND_IN, data: { action } })).status()).toBe(403);
     }
 
     await page.goto("/guestbook");
@@ -120,19 +120,19 @@ test.describe("moderation, for a moderator", () => {
 
     // The author writes both, one refused, and asks a human to look again at it.
     const author = await browser.newContext({ storageState: authorState });
-    const written = await author.request.post(FEED, { headers: BOTID_HUMAN, data: { content: `<p>${reported}</p>` } });
-    const refused = await author.request.post(FEED, { headers: BOTID_HUMAN, data: { content: `<p>${appealed}</p>` } });
+    const written = await author.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: { content: `<p>${reported}</p>` } });
+    const refused = await author.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: { content: `<p>${appealed}</p>` } });
 
     expect([written.status(), refused.status()]).toEqual([201, 422]);
     const publicId = ((await written.json()) as { note: { id: string } }).note.id;
     const refusedId = ((await refused.json()) as { note: { id: string } }).note.id;
 
-    expect((await author.request.post(`${FEED}/${refusedId}/appeal`, { headers: BOTID_HUMAN })).status()).toBe(201);
+    expect((await author.request.post(`${FEED}/${refusedId}/appeal`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(201);
     await author.close();
     // The moderator, a Member like any other, reports the first.
-    expect((await page.request.post(`${FEED}/${publicId}/report`, { headers: BOTID_HUMAN, data: { reason: "It names someone's school." } })).status()).toBe(
-      201,
-    );
+    expect(
+      (await page.request.post(`${FEED}/${publicId}/report`, { headers: BOT_CHECK_STAND_IN, data: { reason: "It names someone's school." } })).status(),
+    ).toBe(201);
 
     // The menu leads there.
     await page.goto("/swiftter");
@@ -187,7 +187,7 @@ test.describe("moderation, for a moderator", () => {
     await expect(appealedCard).toHaveCount(0);
 
     // Deciding again is too late, and says so.
-    expect((await page.request.post(`${LIST}/${publicId}`, { headers: BOTID_HUMAN, data: { action: "keep" } })).status()).toBe(409);
+    expect((await page.request.post(`${LIST}/${publicId}`, { headers: BOT_CHECK_STAND_IN, data: { action: "keep" } })).status()).toBe(409);
 
     // The feed's first page (cached, refreshed by each decision) has the published note, not the torn-up one.
     await page.goto("/swiftter");

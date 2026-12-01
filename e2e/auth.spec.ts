@@ -6,7 +6,7 @@ import { seedId } from "../scripts/seed-data";
 
 import { PHONE, expectNoAxeViolations, expectNoHorizontalOverflow, expectReducedMotion } from "./checks";
 import { expect, test } from "./fixtures";
-import { MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
+import { isSolvedBotCheck, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
 
 // Sign-in and sign-up are "signing the guestbook": our own forms on a paper
 // card, in the journal's hand, backed by Neon Auth through /api/auth.
@@ -135,12 +135,12 @@ test("a Google sign-in that went wrong comes back with an explanation", async ({
   await expect(page.getByRole("textbox", { name: "Email" })).not.toHaveAttribute("aria-invalid");
 });
 
-// BotID guards signing up and signing in (lib/bot-protection.ts). These
+// The bot check guards signing up and signing in (lib/bot-protection.ts). These
 // requests are refused before they reach Neon Auth, and would be invalid there
 // anyway (no email, no password), so they are safe on any database.
 // (The encoded spelling reaches the same Neon Auth endpoint, so it is guarded too.)
 for (const path of ["/api/auth/sign-up/email", "/api/auth/sign-in/email", "/api/auth/sign%2Dup/email"]) {
-  test(`a request to ${path} without BotID's token is refused with 403`, async ({ request }) => {
+  test(`a request to ${path} without the bot check's answer is refused with 403`, async ({ request }) => {
     const response = await request.post(path, { data: {} });
 
     expect(response.status()).toBe(403);
@@ -163,16 +163,16 @@ for (const path of [
   });
 }
 
-test.describe("BotID in the browser", () => {
+test.describe("The bot check in the browser", () => {
   // The stubbed refusals below are logged by the browser as failed requests.
   test.use({ expectedConsoleMessages: [/Failed to load resource: the server responded with a status of 4(01|22)/] });
 
-  test("the sign-in form sends BotID's token with the request", async ({ page }) => {
+  test("the sign-in form sends the bot check's answer with the request", async ({ page }) => {
     let token: string | undefined;
 
     // Neon Auth itself is not part of the test: the request is caught here.
     await page.route("**/api/auth/sign-in/email", (route) => {
-      token = route.request().headers()["x-is-human"];
+      token = route.request().headers()["x-altcha"];
 
       return route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ code: "INVALID_EMAIL_OR_PASSWORD" }) });
     });
@@ -182,14 +182,14 @@ test.describe("BotID in the browser", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
 
     await expect(formError(page)).toBeVisible();
-    expect(token, "x-is-human header").toBeTruthy();
+    expect(isSolvedBotCheck(token), "x-altcha header: a solved challenge").toBe(true);
   });
 
-  test("the sign-up form sends BotID's token with the request, and shows Neon Auth's refusal", async ({ page }) => {
+  test("the sign-up form sends the bot check's answer with the request, and shows Neon Auth's refusal", async ({ page }) => {
     let token: string | undefined;
 
     await page.route("**/api/auth/sign-up/email", (route) => {
-      token = route.request().headers()["x-is-human"];
+      token = route.request().headers()["x-altcha"];
 
       return route.fulfill({
         status: 422,
@@ -204,7 +204,7 @@ test.describe("BotID in the browser", () => {
     await page.getByRole("button", { name: "Sign the guestbook", exact: true }).click();
 
     await expect(formError(page)).toContainText(/already signed the guestbook/i);
-    expect(token, "x-is-human header").toBeTruthy();
+    expect(isSolvedBotCheck(token), "x-altcha header: a solved challenge").toBe(true);
   });
 });
 
