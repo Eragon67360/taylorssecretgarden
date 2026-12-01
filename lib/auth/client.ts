@@ -9,8 +9,8 @@ import { type MemberUser, setSessionMember } from "./member-hint";
   (lib/auth/proxy-routes.ts), so the SDK's browser client (about 100 KB) has
   nothing left to do here.
 
-  BotID's client (instrumentation-client.ts) wraps the global `fetch` and
-  attaches its token to sign-up, sign-in and the requests that send an email,
+  The bot check's client (lib/bot-check-client.ts) wraps the global `fetch`
+  and attaches its answer to sign-up, sign-in and the requests that send an email,
   so these call `fetch` itself,
   looked up at call time.
 */

@@ -4,7 +4,7 @@
   nothing else, so the rest of Neon Auth's API (updating or deleting a user,
   sessions, admin, organisations, tokens…) is not reachable through this
   origin, and no path can be spelled so that it reaches Neon Auth while
-  missing the BotID check (lib/botid-routes.ts).
+  missing the bot check (lib/bot-check-routes.ts).
 
   Resetting a password and confirming an email address (#118, #82) add four:
   asking for a reset link and setting the new password with its token, asking

@@ -1,5 +1,7 @@
 # Vercel BotID and a Postgres-counted posting limit guard Swiftter
 
+> The bot check part is superseded by [ADR-0010](0010-altcha-replaces-botid.md): ALTCHA proof-of-work replaced BotID when the site moved off Vercel. The posting limit stands.
+
 Anyone, including a script, could sign up (no bot check, email verification off) and a Member could publish without limit. We chose Vercel BotID over a CAPTCHA (invisible to Members, free in Basic mode, no extra vendor since the site is on Vercel) on signing up, signing in and publishing, and a limit of 5 Posts per Member per 10 minutes counted in Postgres rather than in a new rate-limiting service (Upstash, Vercel WAF rules).
 
 - The guarded routes are listed once (`lib/botid-routes.ts`); the browser attaches BotID's token only to those requests, and its challenge script loads only when one is made, so pages that never sign in or publish pay nothing.

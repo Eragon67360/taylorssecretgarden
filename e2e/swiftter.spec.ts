@@ -7,7 +7,7 @@ import { seedId } from "../scripts/seed-data";
 
 import { PHONE, expectNoAxeViolations, expectNoHorizontalOverflow, expectReducedMotion } from "./checks";
 import { expect, test } from "./fixtures";
-import { BOTID_HUMAN, MEMBER_DIR, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
+import { BOT_CHECK_STAND_IN, MEMBER_DIR, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
 
 // Swiftter against a real (throwaway) Neon branch: CI creates one per run,
 // migrates it and loads the demo content and the development fixtures
@@ -64,9 +64,9 @@ const isPublic = async (request: APIRequestContext, text: string) =>
 /** The signed-in Member's own view: held notes and reshares. */
 const mine = async (request: APIRequestContext) => (await (await request.get("/api/swiftter/me")).json()) as { held: HeldNote[]; reshared: string[] };
 
-/** Writes a note through the API, as the page's Member (BotID's token included). */
+/** Writes a note through the API, as the page's Member (the bot check's stand-in header included). */
 const write = (page: Page, content: string, parentId?: string) =>
-  page.request.post(FEED, { headers: BOTID_HUMAN, data: parentId ? { content, parentId } : { content } });
+  page.request.post(FEED, { headers: BOT_CHECK_STAND_IN, data: parentId ? { content, parentId } : { content } });
 
 /** Opens Swiftter as the test Member (signed up by e2e/member.setup.ts). */
 async function signIn(page: Page) {
@@ -367,10 +367,10 @@ test.describe("Swiftter, signed out", () => {
   test("writes from another site, or not in JSON, are refused before anything else", async ({ request }) => {
     const content = { content: `<p>forged ${Date.now()}</p>` };
 
-    expect((await request.post(FEED, { headers: { ...BOTID_HUMAN, Origin: "https://evil.example" }, data: content })).status()).toBe(403);
-    expect((await request.post(FEED, { headers: { ...BOTID_HUMAN, "Sec-Fetch-Site": "cross-site" }, data: content })).status()).toBe(403);
+    expect((await request.post(FEED, { headers: { ...BOT_CHECK_STAND_IN, Origin: "https://evil.example" }, data: content })).status()).toBe(403);
+    expect((await request.post(FEED, { headers: { ...BOT_CHECK_STAND_IN, "Sec-Fetch-Site": "cross-site" }, data: content })).status()).toBe(403);
     expect((await request.delete(`${FEED}/${SEEDED.deepThread}`, { headers: { Origin: "https://evil.example" } })).status()).toBe(403);
-    expect((await request.post(FEED, { headers: { ...BOTID_HUMAN, "Content-Type": "text/plain" }, data: JSON.stringify(content) })).status()).toBe(415);
+    expect((await request.post(FEED, { headers: { ...BOT_CHECK_STAND_IN, "Content-Type": "text/plain" }, data: JSON.stringify(content) })).status()).toBe(415);
   });
 
   test("visitors can read and follow threads, but see no way to write", async ({ page }) => {
@@ -553,7 +553,7 @@ test.describe("Swiftter, signed in", () => {
     expect((await write(page, "<p>   </p><p> </p>")).status()).toBe(400);
   });
 
-  test("a publish request without BotID's token is refused with 403 and nothing is stored", async ({ page }) => {
+  test("a publish request without the bot check's answer is refused with 403 and nothing is stored", async ({ page }) => {
     await signIn(page);
 
     const content = `<p>scripted bot ${Date.now()}</p>`;
@@ -656,7 +656,7 @@ test.describe("Swiftter, signed in", () => {
     await expect(feedPosts(page).filter({ hasText: text })).toHaveCount(0);
     expect(await isPublic(page.request, text)).toBe(false);
     // Already gone.
-    expect((await page.request.delete(`${FEED}/${note.id}`, { headers: BOTID_HUMAN })).status()).toBe(404);
+    expect((await page.request.delete(`${FEED}/${note.id}`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(404);
   });
 
   test("a Member can only tear up their own Posts: no button on others', 404 from the route", async ({ page }) => {
@@ -675,7 +675,7 @@ test.describe("Swiftter, signed in", () => {
     ).toHaveCount(0);
 
     for (const id of [demo.id, "not-a-post", "00000000-0000-4000-8000-000000000000"]) {
-      expect((await page.request.delete(`${FEED}/${id}`, { headers: BOTID_HUMAN })).status()).toBe(404);
+      expect((await page.request.delete(`${FEED}/${id}`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(404);
     }
     expect((await allItems(page.request)).some((item) => item.post.id === demo.id)).toBe(true);
   });
@@ -913,7 +913,7 @@ test.describe("Swiftter, replies and reshares", () => {
         .filter({ hasText: text })
         .getByRole("button", { name: /reshare/ }),
     ).toHaveCount(0);
-    expect((await page.request.post(`${FEED}/${note.id}/reshare`, { headers: BOTID_HUMAN })).status()).toBe(422);
+    expect((await page.request.post(`${FEED}/${note.id}/reshare`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(422);
 
     const fanPage = await openAs(browser, fan);
 
@@ -930,7 +930,7 @@ test.describe("Swiftter, replies and reshares", () => {
     await expect(button).toContainText("(1 reshare)");
     // In flight it was aria-disabled, never disabled: the keyboard stayed on it.
     await expect(button).toBeFocused();
-    expect((await fanPage.page.request.post(`${FEED}/${note.id}/reshare`, { headers: BOTID_HUMAN })).status()).toBe(409);
+    expect((await fanPage.page.request.post(`${FEED}/${note.id}/reshare`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(409);
     expect((await mine(fanPage.page.request)).reshared).toContain(note.id);
 
     // On the feed: credited to its author, passed on by the fan.
@@ -941,7 +941,7 @@ test.describe("Swiftter, replies and reshares", () => {
     await expect(entry.getByText("Thread Starter", { exact: true })).toBeVisible();
 
     // The author tears it up: the reshare now shows it torn up.
-    expect((await page.request.delete(`${FEED}/${note.id}`, { headers: BOTID_HUMAN })).status()).toBe(204);
+    expect((await page.request.delete(`${FEED}/${note.id}`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(204);
     await fanPage.page.reload();
     await expect(fanPage.page.getByText("This note was torn up by its author.").first()).toBeVisible();
     expect((await allItems(fanPage.page.request)).find((item) => item.kind === "reshare" && item.post.id === note.id)?.post).toEqual({
@@ -950,7 +950,7 @@ test.describe("Swiftter, replies and reshares", () => {
     });
 
     // Undo still works on the torn-up Post's reshare; replies to it are refused.
-    expect((await fanPage.page.request.delete(`${FEED}/${note.id}/reshare`, { headers: BOTID_HUMAN })).status()).toBe(204);
+    expect((await fanPage.page.request.delete(`${FEED}/${note.id}/reshare`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(204);
     expect((await write(fanPage.page, "<p>too late</p>", note.id)).status()).toBe(404);
     await fanPage.close();
   });
@@ -1040,7 +1040,7 @@ test.describe("Swiftter, reports and appeals", () => {
     await page.goto(`/swiftter/p/${note.id}`);
     await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Report/ })).toHaveCount(0);
-    expect((await page.request.post(`${FEED}/${note.id}/report`, { headers: BOTID_HUMAN, data: {} })).status()).toBe(422);
+    expect((await page.request.post(`${FEED}/${note.id}/report`, { headers: BOT_CHECK_STAND_IN, data: {} })).status()).toBe(422);
 
     const other = await openAs(browser, reader);
 
@@ -1069,12 +1069,12 @@ test.describe("Swiftter, reports and appeals", () => {
     await expect(reported).toHaveAttribute("aria-disabled", "true");
 
     // Once per Member and note: again is a 200 that changes nothing; a reason too long is refused.
-    const again = await other.page.request.post(`${FEED}/${note.id}/report`, { headers: BOTID_HUMAN, data: { reason: "again" } });
+    const again = await other.page.request.post(`${FEED}/${note.id}/report`, { headers: BOT_CHECK_STAND_IN, data: { reason: "again" } });
 
     expect(again.status()).toBe(200);
     expect(await again.json()).toEqual({ reported: true, alreadyReported: true });
-    expect((await other.page.request.post(`${FEED}/${note.id}/report`, { headers: BOTID_HUMAN, data: { reason: "x".repeat(501) } })).status()).toBe(400);
-    // Without BotID's token, refused like every write.
+    expect((await other.page.request.post(`${FEED}/${note.id}/report`, { headers: BOT_CHECK_STAND_IN, data: { reason: "x".repeat(501) } })).status()).toBe(400);
+    // Without the bot check's header, refused like every write.
     expect((await other.page.request.post(`${FEED}/${note.id}/report`, { data: {} })).status()).toBe(403);
     // The export holds it.
     const exported = (await (await other.page.request.get("/api/swiftter/me/export")).json()) as {
@@ -1104,7 +1104,7 @@ test.describe("Swiftter, reports and appeals", () => {
     );
     await dialog.getByRole("button", { name: "Close" }).click();
     await expect(dialog).toBeHidden();
-    expect((await page.request.post(`${FEED}/${SEEDED.deepThread}/report`, { headers: BOTID_HUMAN, data: {} })).status()).toBe(401);
+    expect((await page.request.post(`${FEED}/${SEEDED.deepThread}/report`, { headers: BOT_CHECK_STAND_IN, data: {} })).status()).toBe(401);
     await visitor.close();
   });
 
@@ -1135,7 +1135,7 @@ test.describe("Swiftter, reports and appeals", () => {
     await expect(held.getByText("A human was asked to look again")).toBeVisible();
     await expect(held.getByRole("button", { name: "Ask a human to look again" })).toHaveCount(0);
     expect((await mine(page.request)).held).toContainEqual(expect.objectContaining({ id: note.id, appealed: true }));
-    expect((await page.request.post(`${FEED}/${note.id}/appeal`, { headers: BOTID_HUMAN })).status()).toBe(200);
+    expect((await page.request.post(`${FEED}/${note.id}/appeal`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(200);
 
     // A refused reply, under its parent on the thread, has the same control.
     const { note: root } = (await (await write(page, `<p>root ${Date.now()}</p>`)).json()) as { note: FeedPost };
@@ -1150,7 +1150,7 @@ test.describe("Swiftter, reports and appeals", () => {
     await expect(heldReply.getByText("A human was asked to look again")).toBeVisible();
 
     // A note that was passed has nothing to appeal.
-    expect((await page.request.post(`${FEED}/${root.id}/appeal`, { headers: BOTID_HUMAN })).status()).toBe(404);
+    expect((await page.request.post(`${FEED}/${root.id}/appeal`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(404);
   });
 });
 
@@ -1199,7 +1199,7 @@ test.describe("Swiftter, posting limit", () => {
     expect(posts).toHaveLength(5);
 
     // Tearing a note up doesn't give its place back: deleting is no way round the limit.
-    expect((await page.request.delete(`${FEED}/${posts[0].id}`, { headers: BOTID_HUMAN })).status()).toBe(204);
+    expect((await page.request.delete(`${FEED}/${posts[0].id}`, { headers: BOT_CHECK_STAND_IN })).status()).toBe(204);
     expect((await write(page, `<p>after tearing up, ${stamp}</p>`)).status()).toBe(429);
   });
 });

@@ -33,7 +33,7 @@ export async function GET(request: Request) {
  * Writes a note as the signed-in Member. Body: `{ content: string, parentId?:
  * string }` (HTML; with `parentId`, a reply to that public note).
  *
- * memberWrite checks origin, JSON, session (401/503) and BotID (403) first;
+ * memberWrite checks origin, JSON, session (401/503) and the bot check (403) first;
  * then the write limit (429, with Retry-After) and the content (400). The note
  * is stored before AI moderation judges it, so the answer is one of: 201
  * approved and public; 422 refused (kept, visible to its author only, with

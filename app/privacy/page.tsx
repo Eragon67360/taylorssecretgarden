@@ -42,7 +42,7 @@ export default function PrivacyPage() {
       intro="What this site keeps about you, why, who else handles it, for how long, and how to get it back or have it deleted. In plain words: very little, and only what Swiftter needs."
       kicker="the small print · privacy"
       title="Privacy policy"
-      updated="1 October 2026"
+      updated="1 December 2026"
     >
       <Section id="who" title="Who keeps your data">
         <p>
@@ -126,8 +126,8 @@ export default function PrivacyPage() {
         <p>These companies process data for the site, each under its own data processing terms. Nothing is sold, and nothing is shared for advertising.</p>
         <ul>
           <li>
-            <strong>Vercel Inc.</strong> (United States): hosts the site and runs its code, keeps its request logs, measures the audience (Web Analytics),
-            checks for bots when you sign in or write, and relays each note to the moderation model through its AI Gateway.
+            <strong>Vercel Inc.</strong> (United States): hosts the site and runs its code, keeps its request logs, measures the audience (Web Analytics), and
+            relays each note to the moderation model through its AI Gateway.
           </li>
           <li>
             <strong>Neon</strong> (United States; servers in the AWS us-east-1 region, Virginia): the database where accounts, sessions, notes and moderation

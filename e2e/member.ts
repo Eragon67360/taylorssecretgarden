@@ -43,9 +43,29 @@ export function readTestMember(): TestMember | null {
 }
 
 /**
- * BotID's token header, for requests the tests send without a browser. Off
- * Vercel (locally, CI) BotID cannot verify tokens, so the app's stand-in
- * (lib/bot-protection.ts) treats a request carrying one as human and one
- * without as a bot; the browser gets a real token from BotID's challenge.
+ * The bot check's header, for requests the tests send without a browser.
+ * Locally and in CI (no deployment, no ALTCHA_HMAC_KEY) the app's stand-in
+ * (lib/bot-protection.ts) treats a request carrying it as human and one
+ * without as a bot; the browser solves a real challenge from /api/bot-check.
  */
-export const BOTID_HUMAN = { "x-is-human": "e2e" };
+export const BOT_CHECK_STAND_IN = { "x-altcha": "e2e" };
+
+/** Whether a header the browser sent holds a solved ALTCHA challenge (lib/bot-check-pow.ts), not just any value. */
+export function isSolvedBotCheck(value: string | undefined): boolean {
+  if (!value) return false;
+  try {
+    const { challenge, solution } = JSON.parse(Buffer.from(value, "base64").toString("utf8")) as {
+      challenge?: { parameters?: { algorithm?: string }; signature?: string };
+      solution?: { counter?: number; derivedKey?: string };
+    };
+
+    return (
+      challenge?.parameters?.algorithm === "PBKDF2/SHA-256" &&
+      typeof challenge.signature === "string" &&
+      typeof solution?.counter === "number" &&
+      typeof solution.derivedKey === "string"
+    );
+  } catch {
+    return false;
+  }
+}

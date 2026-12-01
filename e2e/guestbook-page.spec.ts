@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 
 import { expectNoAxeViolations } from "./checks";
 import { expect, test } from "./fixtures";
-import { BOTID_HUMAN, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
+import { BOT_CHECK_STAND_IN, MEMBER_STATE, newTestMember, readTestMember, writeGuard } from "./member";
 
 // A Member's own page in the guestbook (/guestbook): their data as a
 // download, and deleting their account.
@@ -20,7 +20,7 @@ test.describe("your guestbook page, signed out", () => {
 
     expect(exported.status()).toBe(401);
     expect(exported.headers()["cache-control"]).toBe("private, no-store");
-    expect((await request.delete("/api/swiftter/me", { headers: BOTID_HUMAN })).status()).toBe(401);
+    expect((await request.delete("/api/swiftter/me", { headers: BOT_CHECK_STAND_IN })).status()).toBe(401);
   });
 });
 
@@ -64,7 +64,7 @@ test.describe("your guestbook page, signed in", () => {
 
     await signUpFresh(page, name);
     const text = `A note before leaving ${Date.now()}`;
-    const written = await page.request.post("/api/swiftter/posts", { headers: BOTID_HUMAN, data: { content: `<p>${text}</p>` } });
+    const written = await page.request.post("/api/swiftter/posts", { headers: BOT_CHECK_STAND_IN, data: { content: `<p>${text}</p>` } });
 
     expect(written.status()).toBe(201);
     const { note } = (await written.json()) as { note: { id: string; author: { id: string } } };
@@ -77,9 +77,9 @@ test.describe("your guestbook page, signed in", () => {
     const other = await browser.newContext({ storageState: existsSync(MEMBER_STATE) ? MEMBER_STATE : undefined });
     const answer = `Still here after they left ${Date.now()}`;
 
-    expect((await other.request.post("/api/swiftter/posts", { headers: BOTID_HUMAN, data: { content: `<p>${answer}</p>`, parentId: note.id } })).status()).toBe(
-      201,
-    );
+    expect(
+      (await other.request.post("/api/swiftter/posts", { headers: BOT_CHECK_STAND_IN, data: { content: `<p>${answer}</p>`, parentId: note.id } })).status(),
+    ).toBe(201);
     await other.close();
 
     // The export: theirs, private, a download.

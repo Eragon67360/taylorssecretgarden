@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { isEmailVerificationRequired, UNVERIFIED_REFUSAL } from "@/lib/auth/email-verification";
 import { AuthUnavailableError, getSessionUser } from "@/lib/auth/server";
 import { isBot } from "@/lib/bot-protection";
-import { BOT_REFUSAL } from "@/lib/botid-routes";
+import { BOT_REFUSAL } from "@/lib/bot-check-routes";
 
 /** The signed-in person a write acts for. */
 export type Writer = NonNullable<Awaited<ReturnType<typeof getSessionUser>>>;
@@ -42,7 +42,7 @@ export function isCrossSite(request: Request): boolean {
  * 1. from this site only (403): no forged cross-site requests;
  * 2. a JSON body when the route takes one (415);
  * 3. signed in (401), with Neon Auth answering (503 if it fails, not a false 401);
- * 4. Vercel BotID (403): every write route is listed in lib/botid-routes.ts;
+ * 4. the bot check (403): every write route is listed in lib/bot-check-routes.ts;
  * 5. a confirmed email address (403), when REQUIRE_EMAIL_VERIFICATION is on
  *    (lib/auth/email-verification.ts), unless `verifiedEmail: false`: tearing
  *    up one's own notes and deleting one's account never wait on it.

@@ -1,6 +1,5 @@
 import type { NextConfig } from "next";
 
-import { withBotId } from "botid/next/config";
 import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots";
 
 // Relative imports: the app's path aliases do not apply to this file.
@@ -11,12 +10,11 @@ import { NOINDEX_HEADER, isIndexable } from "./lib/indexing";
 /**
  * Sent with every response, in every environment. The Content-Security-Policy
  * holds only directives that cannot break a script or a media source (no
- * script-src, style-src, media-src or frame-src: BotID, Deezer previews and
+ * script-src, style-src, media-src or frame-src: Deezer previews and
  * the Eras Tour trailer's YouTube embed load as before; frame-ancestors only
  * stops other sites framing this one): no framing of the site
  * (clickjacking), no <base> or plugin injection, and forms submit to this
- * origin only. BotID's own path keeps the `frame-ancestors 'self'` its
- * wrapper adds after these (the last header set for a path wins).
+ * origin only.
  */
 const SECURITY_HEADERS = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'" },
@@ -53,6 +51,10 @@ const HEAD_METADATA_BOTS = new RegExp(
 );
 
 const nextConfig: NextConfig = {
+  // The self-hosted image (Dockerfile) runs Next's standalone server: only
+  // the files the server needs, no node_modules install at run time. Vercel
+  // builds leave it unset.
+  ...(process.env.BUILD_STANDALONE === "1" && { output: "standalone" as const }),
   // No "X-Powered-By: Next.js": it tells visitors nothing and scanners the stack.
   poweredByHeader: false,
   htmlLimitedBots: HEAD_METADATA_BOTS,
@@ -100,5 +102,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-// BotID: proxies its challenge script and API through this origin (lib/botid-routes.ts).
-export default withBotId(nextConfig);
+export default nextConfig;
