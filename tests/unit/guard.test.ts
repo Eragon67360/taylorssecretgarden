@@ -52,9 +52,10 @@ describe("moderatorGuard", () => {
     expect(moderatorGuard(branch("ep-dev-1"), { production: true }, PRODUCTION)).toMatch(/not production's/);
   });
 
-  it("refuses NODE_ENV=production and VERCEL_ENV=production, and a missing DATABASE_URL", () => {
+  it("refuses NODE_ENV, VERCEL_ENV or APP_ENV set to production, and a missing DATABASE_URL", () => {
     expect(moderatorGuard({ ...branch(PRODUCTION_EP), NODE_ENV: "production" }, { production: true }, PRODUCTION)).toMatch(/NODE_ENV=production/);
     expect(moderatorGuard({ ...branch("ep-dev-1"), VERCEL_ENV: "production" }, {}, PRODUCTION)).toMatch(/VERCEL_ENV=production/);
+    expect(moderatorGuard({ ...branch("ep-dev-1"), APP_ENV: "production" }, {}, PRODUCTION)).toMatch(/APP_ENV=production/);
     expect(moderatorGuard({}, {}, PRODUCTION)).toMatch(/Needs DATABASE_URL/);
   });
 });
@@ -64,9 +65,10 @@ describe("seedGuard", () => {
     expect(seedGuard(branch("ep-dev-1"), PRODUCTION)).toBeNull();
   });
 
-  it("refuses NODE_ENV=production and VERCEL_ENV=production, even on a development branch", () => {
+  it("refuses NODE_ENV, VERCEL_ENV or APP_ENV set to production, even on a development branch", () => {
     expect(seedGuard({ ...branch("ep-dev-1"), NODE_ENV: "production" }, PRODUCTION)).toMatch(/NODE_ENV=production/);
     expect(seedGuard({ ...branch("ep-dev-1"), VERCEL_ENV: "production" }, PRODUCTION)).toMatch(/VERCEL_ENV=production/);
+    expect(seedGuard({ ...branch("ep-dev-1"), APP_ENV: "production" }, PRODUCTION)).toMatch(/APP_ENV=production/);
   });
 
   it("refuses the production database", () => {

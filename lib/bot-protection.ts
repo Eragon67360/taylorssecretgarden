@@ -3,6 +3,7 @@ import "server-only";
 import { checkBotId } from "botid/server";
 
 import { BOTID_TOKEN_HEADER } from "./botid-routes";
+import { deployEnv } from "./deploy-env";
 
 /**
  * Vercel BotID's server half: whether a request to a protected route
@@ -16,11 +17,13 @@ import { BOTID_TOKEN_HEADER } from "./botid-routes";
  * Anywhere else (`next dev`, `next start` locally and in CI) there is no
  * Vercel OIDC token, so BotID cannot verify anything: the stand-in treats a
  * request carrying a token as human and one without as a bot, which is what
- * the Playwright suite checks. (A host other than Vercel would therefore trust
- * any token: the site is only deployed on Vercel.)
+ * the Playwright suite checks. That stand-in would trust any token, so a
+ * self-hosted deployment (APP_ENV set, lib/deploy-env.ts) does not get it:
+ * there, until the site has a check that works away from Vercel, every
+ * guarded request counts as a bot and is refused (fails closed).
  */
 export async function isBot(request: Request): Promise<boolean> {
-  if (!process.env.VERCEL) return !request.headers.has(BOTID_TOKEN_HEADER);
+  if (!process.env.VERCEL) return deployEnv() ? true : !request.headers.has(BOTID_TOKEN_HEADER);
 
   try {
     const verification = await checkBotId();

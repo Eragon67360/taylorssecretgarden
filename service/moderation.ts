@@ -3,6 +3,8 @@ import "server-only";
 import { generateText, type LanguageModel, Output } from "ai";
 import { z } from "zod";
 
+import { deployEnv } from "@/lib/deploy-env";
+
 /**
  * AI moderation of Posts, before they are stored: one small, fast model
  * through Vercel AI Gateway judges each Post against the policy below. On
@@ -147,9 +149,10 @@ async function askModel(text: string, { model = MODERATION_MODEL, timeoutMs = TI
 /*
   The fake, for the Playwright suite and CI (SWIFTTER_MODERATION=fake): no AI
   call, deterministic verdicts from marker words in the Post. Never used on a
-  Vercel deployment (preview or production), whatever the variable says.
+  Vercel deployment (preview or production) or a self-hosted one (APP_ENV
+  set, lib/deploy-env.ts), whatever the variable says.
 */
-const isFake = () => process.env.SWIFTTER_MODERATION === "fake" && !process.env.VERCEL;
+const isFake = () => process.env.SWIFTTER_MODERATION === "fake" && !process.env.VERCEL && !deployEnv();
 
 /** The model that judges notes here, as moderation_decisions records it. */
 export const moderationModelName = () => (isFake() ? "fake" : MODERATION_MODEL);
