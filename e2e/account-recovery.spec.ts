@@ -4,7 +4,7 @@ import { Pool } from "pg";
 
 import { PHONE, expectNoAxeViolations, expectNoHorizontalOverflow } from "./checks";
 import { expect, test } from "./fixtures";
-import { BOTID_HUMAN, newTestMember, writeGuard } from "./member";
+import { BOT_CHECK_STAND_IN, isSolvedBotCheck, newTestMember, writeGuard } from "./member";
 
 // A forgotten password (/forgot-password → the emailed link → /reset-password)
 // and confirming an email address with a code (#118, #82). Neon Auth is
@@ -46,12 +46,12 @@ test.describe("forgot your password", () => {
     expect(sent).toBe(false);
   });
 
-  test("answers every address the same, sending BotID's token and the reset page's full address", async ({ page }) => {
+  test("answers every address the same, sending the bot check's answer and the reset page's full address", async ({ page }) => {
     const requests: { token?: string; body: { email: string; redirectTo: string } }[] = [];
 
     // Neon Auth answers alike whether or not the account exists; so does the stub.
     await page.route("**/api/auth/request-password-reset", (route) => {
-      requests.push({ token: route.request().headers()["x-is-human"], body: route.request().postDataJSON() });
+      requests.push({ token: route.request().headers()["x-altcha"], body: route.request().postDataJSON() });
 
       return fulfil(route, { status: true, message: "If this email exists in our system, check your email for the reset link" });
     });
@@ -70,7 +70,7 @@ test.describe("forgot your password", () => {
     expect(answers[0]).toBe(answers[1]);
     expect(requests.map(({ body }) => body.email)).toEqual(["someone@example.com", "nobody-at-all@example.com"]);
     for (const { token, body } of requests) {
-      expect(token, "x-is-human header").toBeTruthy();
+      expect(isSolvedBotCheck(token), "x-altcha header: a solved challenge").toBe(true);
       expect(body.redirectTo).toBe(new URL("/reset-password?redirect_url=%2Fmusic", page.url()).href);
     }
   });
@@ -113,8 +113,8 @@ test.describe("forgot your password", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  // BotID guards it: it sends email (lib/botid-routes.ts). Refused before Neon Auth, so safe anywhere.
-  test("a request without BotID's token is refused with 403", async ({ request }) => {
+  // The bot check guards it: it sends email (lib/bot-check-routes.ts). Refused before Neon Auth, so safe anywhere.
+  test("a request without the bot check's answer is refused with 403", async ({ request }) => {
     expect((await request.post("/api/auth/request-password-reset", { data: { email: "someone@example.com" } })).status()).toBe(403);
   });
 });
@@ -255,7 +255,7 @@ test.describe("confirming an email address", () => {
       await page.route("**/api/auth/sign-in/email", (route) => fulfil(route, { code: "EMAIL_NOT_VERIFIED", message: "Email not verified" }, 403));
       await page.route("**/api/auth/email-otp/verify-email", (route) => fulfil(route, { code: "INVALID_OTP", message: "Invalid OTP" }, 400));
       await page.route("**/api/auth/send-verification-email", (route) => {
-        sendToken = route.request().headers()["x-is-human"];
+        sendToken = route.request().headers()["x-altcha"];
 
         return fulfil(route, { status: true });
       });
@@ -271,10 +271,10 @@ test.describe("confirming an email address", () => {
       await expect(code(page)).toHaveAttribute("aria-invalid", "true");
       await expectNoAxeViolations(page);
 
-      // A new code, at once (nothing was sent from this page yet), with BotID's token.
+      // A new code, at once (nothing was sent from this page yet), with the bot check's answer.
       await page.getByRole("button", { name: "Send a new code" }).click();
       await expect(formNotice(page)).toContainText("We've sent a code to late@example.com");
-      expect(sendToken, "x-is-human header").toBeTruthy();
+      expect(isSolvedBotCheck(sendToken), "x-altcha header: a solved challenge").toBe(true);
     });
   });
 
@@ -290,7 +290,7 @@ test.describe("confirming an email address", () => {
     await expectNoHorizontalOverflow(page);
   });
 
-  test("a request for a code without BotID's token is refused with 403", async ({ request }) => {
+  test("a request for a code without the bot check's answer is refused with 403", async ({ request }) => {
     expect((await request.post("/api/auth/send-verification-email", { data: { email: "someone@example.com" } })).status()).toBe(403);
   });
 
@@ -302,7 +302,7 @@ test.describe("confirming an email address", () => {
     ["GET", "/api/auth/reset-password/some-token?callbackURL=%2F"],
   ] as const) {
     test(`${method} ${path} is not forwarded to Neon Auth (404)`, async ({ request }) => {
-      expect((await request.fetch(path, { method, headers: BOTID_HUMAN, data: method === "POST" ? {} : undefined })).status()).toBe(404);
+      expect((await request.fetch(path, { method, headers: BOT_CHECK_STAND_IN, data: method === "POST" ? {} : undefined })).status()).toBe(404);
     });
   }
 });
@@ -315,7 +315,7 @@ test.describe("a real reset, end to end", () => {
   test("a Member asks for a link, follows it through Neon Auth, chooses a new password and signs in with it", async ({ page, request }) => {
     test.setTimeout(120_000);
     const member = newTestMember();
-    const signedUp = await request.post("/api/auth/sign-up/email", { headers: BOTID_HUMAN, data: { ...member, name: "Forgetful Swiftie" } });
+    const signedUp = await request.post("/api/auth/sign-up/email", { headers: BOT_CHECK_STAND_IN, data: { ...member, name: "Forgetful Swiftie" } });
 
     expect(signedUp.status()).toBe(200);
     const { user } = (await signedUp.json()) as { user: { id: string } };
@@ -369,7 +369,7 @@ test.describe("a real reset, end to end", () => {
 
   test("an unconfirmed Member is asked to confirm their address on their guestbook page", async ({ page }) => {
     const member = newTestMember();
-    const signedUp = await page.request.post("/api/auth/sign-up/email", { headers: BOTID_HUMAN, data: { ...member, name: "Unconfirmed Swiftie" } });
+    const signedUp = await page.request.post("/api/auth/sign-up/email", { headers: BOT_CHECK_STAND_IN, data: { ...member, name: "Unconfirmed Swiftie" } });
 
     expect(signedUp.status()).toBe(200);
     // Sending the email is Neon Auth's business: stubbed, so no test sends one.

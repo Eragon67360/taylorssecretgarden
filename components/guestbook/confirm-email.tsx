@@ -40,7 +40,7 @@ function describeCodeError(failure: AuthFailure): string {
 
 /**
  * Confirming an email address with the code Neon Auth emails (#82): the code
- * field, and "Send a new code" (BotID-guarded, and resting for a moment after
+ * field, and "Send a new code" (guarded by the bot check, and resting for a moment after
  * each send). Neon Auth answers a right code by opening a session. On a
  * guestbook card it carries its own heading; on the guestbook page, the
  * section around it has one.

@@ -2,7 +2,7 @@ import type { AuthFailure } from "@/lib/auth/client";
 
 import { type ReactNode, useSyncExternalStore } from "react";
 
-import { BOT_REFUSAL } from "@/lib/botid-routes";
+import { BOT_REFUSAL } from "@/lib/bot-check-routes";
 
 /*
   What every guestbook card shares: notebook-line fields, inline links, the
@@ -35,7 +35,7 @@ export const inputClass =
   "text-ink placeholder:text-soft/70 focus-visible:outline-ink w-full rounded-none border-0 bg-[color-mix(in_srgb,var(--paper)_35%,var(--card))] px-2 py-2.5 text-[1rem] shadow-[inset_0_-2px_0_var(--soft)] transition-shadow outline-offset-[3px] hover:shadow-[inset_0_-2px_0_var(--ink)] focus:shadow-[inset_0_-2px_0_var(--ink)] focus-visible:outline-[2.5px] focus-visible:outline-solid aria-[invalid=true]:shadow-[inset_0_-2px_0_var(--pen)]";
 
 /**
- * The failures that are about the request, not what was typed: BotID's
+ * The failures that are about the request, not what was typed: the bot check's
  * refusal (from app/api/auth/[...path]), Neon Auth's rate limit, no
  * connection. Null when the form should explain it itself.
  */
@@ -47,7 +47,7 @@ export function describeRequestFailure({ code = "", status }: AuthFailure): stri
   return null;
 }
 
-/** Whether a refusal is about what was typed (so the fields are marked), not a rate limit, BotID or an outage. */
+/** Whether a refusal is about what was typed (so the fields are marked), not a rate limit, the bot check or an outage. */
 export const isFieldRefusal = ({ status }: AuthFailure) => status >= 400 && status < 500 && status !== 429 && status !== 403;
 
 export function Field({ id, label, hint, hintId, children }: { id: string; label: string; hint?: string; hintId?: string; children: ReactNode }) {

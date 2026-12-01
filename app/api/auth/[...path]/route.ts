@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { isAuthProxyRoute } from "@/lib/auth/proxy-routes";
 import { getAuth } from "@/lib/auth/server";
 import { isBot } from "@/lib/bot-protection";
-import { BOT_REFUSAL, isBotIdProtected } from "@/lib/botid-routes";
+import { BOT_REFUSAL, isBotCheckProtected } from "@/lib/bot-check-routes";
 
 /*
   Neon Auth's API on this origin: sign-up, sign-in (email and Google),
@@ -11,7 +11,7 @@ import { BOT_REFUSAL, isBotIdProtected } from "@/lib/botid-routes";
   address, and nothing else (lib/auth/proxy-routes.ts). Those requests are
   proxied to the branch's Neon Auth URL, and its session cookies are set here,
   first-party. Signing up, signing in and anything that sends an email are
-  refused to bots (Vercel BotID) before they reach Neon Auth.
+  refused to bots (the bot check, docs/adr/0010) before they reach Neon Auth.
 */
 type Context = { params: Promise<{ path: string[] }> };
 
@@ -42,7 +42,7 @@ const handler = async (request: Request, context: Context) => {
 
   if (isAnonymousSessionCheck(request, path)) return NextResponse.json(null, { headers: { "Cache-Control": "private, no-store" } });
 
-  if (isBotIdProtected(request.method, `/api/auth/${path.join("/")}`) && (await isBot(request))) {
+  if (isBotCheckProtected(request.method, `/api/auth/${path.join("/")}`) && (await isBot(request))) {
     // Shaped like Neon Auth's own errors, which the guestbook form reads (`code`).
     return NextResponse.json({ code: "BOT_DETECTED", message: BOT_REFUSAL }, { status: 403 });
   }

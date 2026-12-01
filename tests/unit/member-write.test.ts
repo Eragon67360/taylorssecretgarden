@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { UNVERIFIED_REFUSAL } from "@/lib/auth/email-verification";
 
-// memberWrite's email check (#82), with Neon Auth's session and BotID stubbed.
+// memberWrite's email check (#82), with Neon Auth's session and the bot check stubbed.
 const session = vi.hoisted(() => ({
   cached: null as null | { id: string; emailVerified: boolean },
   fresh: null as null | { id: string; emailVerified: boolean },
