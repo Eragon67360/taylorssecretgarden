@@ -53,6 +53,10 @@ const HEAD_METADATA_BOTS = new RegExp(
 );
 
 const nextConfig: NextConfig = {
+  // The self-hosted image (Dockerfile) runs Next's standalone server: only
+  // the files the server needs, no node_modules install at run time. Vercel
+  // builds leave it unset.
+  ...(process.env.BUILD_STANDALONE === "1" && { output: "standalone" as const }),
   // No "X-Powered-By: Next.js": it tells visitors nothing and scanners the stack.
   poweredByHeader: false,
   htmlLimitedBots: HEAD_METADATA_BOTS,

@@ -8,9 +8,10 @@ import { siteConfig } from "@/config/site";
 // unused (a console warning on every other page).
 import "@/config/era-fonts";
 import { fontBody, fontHand, fontSerif, fontSerifItalic } from "@/config/fonts";
-import { Analytics } from "@/components/analytics";
+import { Analytics, UmamiAnalytics } from "@/components/analytics";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { isProductionDeployment } from "@/lib/deploy-env";
 import { isIndexable } from "@/lib/indexing";
 import { OPEN_GRAPH } from "@/lib/metadata";
 import { cn } from "@/lib/utils";
@@ -40,6 +41,10 @@ export const viewport: Viewport = {
   themeColor: siteConfig.colors.paper,
 };
 
+/** Umami's script and site, when both are set (read at build time, like the rest of this layout). */
+const umami =
+  process.env.UMAMI_SCRIPT_URL && process.env.UMAMI_WEBSITE_ID ? { scriptUrl: process.env.UMAMI_SCRIPT_URL, websiteId: process.env.UMAMI_WEBSITE_ID } : null;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     // The font variables sit on <html> so the journal tokens on :root can use them.
@@ -54,6 +59,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Providers>
         {/* Vercel serves the Analytics script (/_vercel/insights) on its deployments only: elsewhere it would 404. */}
         {process.env.VERCEL_ENV === "production" && <Analytics />}
+        {/* Self-hosted production (docs/hosting.md): Umami instead, when it is configured. */}
+        {!process.env.VERCEL && isProductionDeployment() && umami && <UmamiAnalytics {...umami} />}
       </body>
     </html>
   );

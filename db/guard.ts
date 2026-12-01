@@ -55,12 +55,13 @@ export function writeGuard(env: Env = process.env, production = PRODUCTION_ENDPO
 
 /**
  * Why the seed scripts must not run here, or null: writeGuard, and never
- * with NODE_ENV or VERCEL_ENV set to production, whichever database that
+ * with NODE_ENV, VERCEL_ENV or APP_ENV set to production, whichever database that
  * points at.
  */
 export function seedGuard(env: Env = process.env, production = PRODUCTION_ENDPOINT_SHA256): string | null {
   if (env.NODE_ENV === "production") return "Refusing to seed or unseed with NODE_ENV=production";
   if (env.VERCEL_ENV === "production") return "Refusing to seed or unseed with VERCEL_ENV=production";
+  if (env.APP_ENV === "production") return "Refusing to seed or unseed with APP_ENV=production";
 
   return writeGuard(env, production);
 }
@@ -71,11 +72,12 @@ export function seedGuard(env: Env = process.env, production = PRODUCTION_ENDPOI
  * but only when asked in so many words. `--production` must be given exactly
  * when DATABASE_URL is production's (the Grant moderator workflow gives it;
  * a laptop has no production credentials), and never with NODE_ENV or
- * VERCEL_ENV set to production, which would mean the app's own environment.
+ * VERCEL_ENV or APP_ENV set to production, which would mean the app's own environment.
  */
 export function moderatorGuard(env: Env = process.env, { production: asked = false } = {}, production = PRODUCTION_ENDPOINT_SHA256): string | null {
   if (env.NODE_ENV === "production") return "NODE_ENV=production";
   if (env.VERCEL_ENV === "production") return "VERCEL_ENV=production";
+  if (env.APP_ENV === "production") return "APP_ENV=production";
   if (!env.DATABASE_URL) return "Needs DATABASE_URL";
 
   const isProduction = isProductionEndpoint(env.DATABASE_URL, production);

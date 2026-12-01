@@ -1,8 +1,11 @@
 import type { MetadataRoute } from "next";
 
+import { isProductionDeployment } from "./deploy-env";
+
 /*
   Whether search engines may index this deployment, decided once: only
-  Vercel's production does (www.taylorssecretgarden.com). Previews, a local
+  production does (www.taylorssecretgarden.com), on Vercel or self-hosted
+  (lib/deploy-env.ts). Previews, a local
   `next start` and CI stay out of search results three ways: robots.txt
   disallows everything (app/robots.ts), every page says
   `noindex, nofollow` (app/layout.tsx), and so does every response's
@@ -10,12 +13,12 @@ import type { MetadataRoute } from "next";
 
   Pure and without path aliases: next.config.ts imports it before the app's
   build exists. All three are decided at build time, where Vercel sets
-  VERCEL_ENV too.
+  VERCEL_ENV too and a self-hosted build gets APP_ENV.
 */
 
-/** Whether this deployment may be indexed: Vercel production only. */
+/** Whether this deployment may be indexed: production only. */
 export function isIndexable(env: Record<string, string | undefined> = process.env): boolean {
-  return env.VERCEL_ENV === "production";
+  return isProductionDeployment(env);
 }
 
 /** The header that keeps any response of a deployment that may not be indexed out of search results. */
